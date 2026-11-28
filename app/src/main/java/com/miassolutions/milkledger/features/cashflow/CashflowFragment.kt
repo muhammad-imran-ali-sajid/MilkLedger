@@ -48,6 +48,12 @@ class CashflowFragment : BaseFragment<FragmentCashflowBinding>(FragmentCashflowB
         super.setupObservers()
 
         collectFlow(viewModel.uiState) { state ->
+            if (binding.dateFilterView.selectedDate != state.selectedDate || binding.dateFilterView.currentMode != state.filterMode) {
+                binding.dateFilterView.restoreFilterState(
+                    mode = state.filterMode,
+                    date = state.selectedDate
+                )
+            }
 
             // 1. Update Cards
             binding.tvTotalIn.text = state.totalIn.toPrice()

@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.miassolutions.milkledger.core.localdb.ledger.FinancialLedgerEntity
 import com.miassolutions.milkledger.core.localdb.ledger.LedgerEntryType
+import com.miassolutions.milkledger.core.session.DateFilterSessionManager
 import com.miassolutions.milkledger.core.ui.BaseViewModel
 import com.miassolutions.milkledger.utils.customview.DateFilterView
 import com.miassolutions.milkledger.utils.extensions.toLocalDate
@@ -11,14 +12,21 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
 
 @HiltViewModel
 class CashflowViewModel @Inject constructor(
     private val repository: CashflowRepository,
+    private val dateFilterSessionManager: DateFilterSessionManager,
     savedStateHandle: SavedStateHandle
-) : BaseViewModel<CashflowUiState, CashflowUiEvent, CashflowUiEffect>(CashflowUiState()) {
+) : BaseViewModel<CashflowUiState, CashflowUiEvent, CashflowUiEffect>(
+    CashflowUiState(
+        selectedDate = dateFilterSessionManager.currentSelectedDate,
+        filterMode = dateFilterSessionManager.currentFilterMode
+    )
+) {
 
 
     init {
@@ -27,9 +35,23 @@ class CashflowViewModel @Inject constructor(
 
         if (argDateMillis != -1L) {
             val date = argDateMillis.toLocalDate()
+            dateFilterSessionManager.setDate(date)
             updateState { it.copy(selectedDate = date) }
         }
 
+        viewModelScope.launch {
+            dateFilterSessionManager.sessionState.collect { session ->
+                val current = uiState.value
+                if (current.selectedDate != session.selectedDate || current.filterMode != session.filterMode) {
+                    updateState {
+                        it.copy(
+                            selectedDate = session.selectedDate,
+                            filterMode = session.filterMode
+                        )
+                    }
+                }
+            }
+        }
     }
 
 
@@ -37,7 +59,7 @@ class CashflowViewModel @Inject constructor(
         when (event) {
             is CashflowUiEvent.OnDateFilterChanged -> {
                 updateState { it.copy(selectedDate = event.selectedDate, filterMode = event.mode) }
-
+                dateFilterSessionManager.updateDateFilter(event.selectedDate, event.mode)
                 loadData(event.start, event.end)
             }
         }
