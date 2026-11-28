@@ -5,48 +5,72 @@
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingTop="4dp"
-    android:paddingBottom="4dp">
+    android:paddingTop="@dimen/space_4"
+    android:paddingBottom="@dimen/space_4">
 
     <!-- Title -->
-    <EditText
-        android:id="@+id/etPersonalTitle"
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/tilPersonalTitle"
+        style="@style/Widget.MilkLedger.TextInputLayout.Outlined"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="8dp"
+        android:layout_marginEnd="@dimen/space_8"
         android:layout_weight="1"
-        android:textAppearance="@style/TextAppearance.MilkLedger.LabelMedium"
-        android:hint="Expense title"
-        android:imeOptions="actionNext"
-        android:inputType="textCapWords"
-        android:maxLines="1"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp"
-    />
+        android:minHeight="0dp"
+        android:hint="Expense title">
 
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etPersonalTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:imeOptions="actionNext"
+            android:inputType="textCapWords"
+            android:maxLines="1"
+            android:minHeight="0dp"
+            android:paddingStart="@dimen/space_12"
+            android:paddingTop="@dimen/space_8"
+            android:paddingEnd="@dimen/space_12"
+            android:paddingBottom="@dimen/space_8"
+            android:textAppearance="@style/TextAppearance.MilkLedger.LabelMedium" />
 
-    <!-- Amount -->
-    <EditText
-        android:id="@+id/etPersonalAmount"
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <!-- Amount (No "Amount" word, compact outlined box) -->
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/tilPersonalAmount"
+        style="@style/Widget.MilkLedger.TextInputLayout.Outlined"
         android:layout_width="120dp"
         android:layout_height="wrap_content"
-        android:gravity="end|center_vertical"
-        android:hint="0"
-        android:imeOptions="actionDone"
-        android:inputType="numberDecimal"
-        android:maxLines="1"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp"
-        android:textAppearance="@style/TextAppearance.MilkLedger.LabelMedium" />
+        android:minHeight="0dp"
+        app:hintEnabled="false">
 
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etPersonalAmount"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="end|center_vertical"
+            android:hint="0"
+            android:imeOptions="actionDone"
+            android:inputType="numberDecimal"
+            android:maxLines="1"
+            android:minHeight="0dp"
+            android:paddingStart="@dimen/space_12"
+            android:paddingTop="@dimen/space_8"
+            android:paddingEnd="@dimen/space_12"
+            android:paddingBottom="@dimen/space_8"
+            android:textAppearance="@style/TextAppearance.MilkLedger.LabelMedium" />
+
+    </com.google.android.material.textfield.TextInputLayout>
 
     <!-- Delete -->
-    <ImageView
+    <ImageButton
         android:id="@+id/btnRemove"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginStart="@dimen/space_4"
+        android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="Remove expense"
-        android:padding="12dp"
+        android:padding="@dimen/space_8"
         android:src="@drawable/ic_delete"
         app:tint="?attr/colorError" />
 

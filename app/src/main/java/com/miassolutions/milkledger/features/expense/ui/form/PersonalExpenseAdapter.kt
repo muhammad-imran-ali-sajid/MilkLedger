@@ -13,7 +13,8 @@ import com.miassolutions.milkledger.databinding.ItemPersonalExpenseBinding
 class PersonalExpenseAdapter(
     private val onDraftChanged: (String, DraftField, String) -> Unit,
     private val onCommit: (String) -> Unit,
-    private val onRemove: (String) -> Unit
+    private val onRemove: (String) -> Unit,
+    private val onSave: (() -> Unit)? = null
 ) : ListAdapter<PersonalExpenseUi, PersonalExpenseAdapter.VH>(Diff) {
 
     init {
@@ -91,6 +92,9 @@ class PersonalExpenseAdapter(
                 etPersonalAmount.setTextIfChanged(item.amount)
             }
 
+            tilPersonalTitle.error = item.titleError
+            tilPersonalAmount.error = item.amountError
+
 
             // Restore listeners
             etPersonalTitle.addTextChangedListener(titleWatcher)
@@ -109,6 +113,19 @@ class PersonalExpenseAdapter(
 
             etPersonalTitle.onFocusChangeListener = focusListener
             etPersonalAmount.onFocusChangeListener = focusListener
+
+            etPersonalAmount.setOnEditorActionListener { _, actionId, _ ->
+                if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
+                    val position = bindingAdapterPosition
+                    if (position != RecyclerView.NO_POSITION) {
+                        onCommit(getItem(position).id)
+                    }
+                    onSave?.invoke()
+                    true
+                } else {
+                    false
+                }
+            }
 
 
             // Remove row

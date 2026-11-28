@@ -51,6 +51,14 @@ data class ExpenseFormUiState(
                     other +
                     personalExpenseTotal
         }
+
+    val hasUnsavedChanges: Boolean
+        get() = fuelAmount.isNotBlank() ||
+                vehicleAmount.isNotBlank() ||
+                refreshmentAmount.isNotBlank() ||
+                otherBusiness.isNotBlank() ||
+                notes.isNotBlank() ||
+                personalExpenses.any { it.title.isNotBlank() || it.amount.isNotBlank() }
 }
 
 sealed interface ExpenseFormUiEvent {

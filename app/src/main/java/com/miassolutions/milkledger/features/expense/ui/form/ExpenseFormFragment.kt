@@ -2,13 +2,19 @@ package com.miassolutions.milkledger.features.expense.ui.form
 
 import android.os.Bundle
 import android.view.View
+import android.view.inputmethod.EditorInfo
 import android.widget.EditText
+import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.miassolutions.milkledger.R
 import com.miassolutions.milkledger.core.ui.BaseFragment
 import com.miassolutions.milkledger.databinding.FragmentAddExpenseBinding
 import com.miassolutions.milkledger.utils.extensions.collectEffect
@@ -46,6 +52,12 @@ class ExpenseFormFragment :
                 viewModel.onEvent(
                     ExpenseFormUiEvent.OnRemovedPersonalExpense(id)
                 )
+            },
+
+            onSave = {
+                viewModel.onEvent(
+                    ExpenseFormUiEvent.OnSaveClicked
+                )
             }
         )
 
@@ -61,23 +73,29 @@ class ExpenseFormFragment :
             etDate.setTextIfChanged(
                 state.date.toCompleteDateFormat()
             )
-            etDate.error = state.dateError
+            tilDate.error = state.dateError
 
             etFuelAmount.setTextIfChanged(state.fuelAmount)
-            etFuelAmount.error = state.fuelError
+            tilFuelAmount.error = state.fuelError
 
             etVehicleAmount.setTextIfChanged(state.vehicleAmount)
-            etVehicleAmount.error = state.vehicleError
+            tilVehicleAmount.error = state.vehicleError
 
             etRefreshmentAmount.setTextIfChanged(state.refreshmentAmount)
-            etRefreshmentAmount.error = state.refreshmentError
+            tilRefreshmentAmount.error = state.refreshmentError
 
             etOtherBusinessExpense.setTextIfChanged(state.otherBusiness)
-            etOtherBusinessExpense.error = state.otherBusinessError
+            tilOtherBusinessExpense.error = state.otherBusinessError
 
             etNotes.setTextIfChanged(state.notes)
 
-            tvTotalExpense.text = state.totalExpense.toString()
+            // Update toolbar subtitle with live running total
+            val subtitleText = if (state.totalExpense > 0) {
+                "Total: Rs. ${state.totalExpense}"
+            } else {
+                null
+            }
+            (requireActivity() as? AppCompatActivity)?.supportActionBar?.subtitle = subtitleText
 
             btnSave.isEnabled = !state.isSaving
 
@@ -116,10 +134,28 @@ class ExpenseFormFragment :
 
         setupPersonalExpenseRecycler()
         setupKeyboardInsets()
+        setupBackNavigationGuard()
+    }
+
+    override fun onDestroyView() {
+        // Clear toolbar subtitle when leaving this screen
+        (requireActivity() as? AppCompatActivity)?.supportActionBar?.subtitle = null
+
+        // Restore default toolbar navigation
+        val toolbar = requireActivity().findViewById<MaterialToolbar?>(R.id.toolbar)
+        toolbar?.setNavigationOnClickListener {
+            findNavController().navigateUp()
+        }
+
+        super.onDestroyView()
     }
 
     override fun setupListeners() = with(binding) {
         super.setupListeners()
+
+        tilDate.setEndIconOnClickListener {
+            viewModel.onEvent(ExpenseFormUiEvent.OnDateClick)
+        }
 
         etDate.setOnClickListener {
             viewModel.onEvent(
@@ -159,12 +195,37 @@ class ExpenseFormFragment :
             )
         }
 
+        // Action Next on Other: navigate to first personal item if present, no premature save
+        etOtherBusinessExpense.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_NEXT) {
+                if (rvPersonalExpense.adapter?.itemCount ?: 0 > 0) {
+                    rvPersonalExpense.post {
+                        rvPersonalExpense.getChildAt(0)
+                            ?.findViewById<EditText>(R.id.etPersonalTitle)
+                            ?.requestFocus()
+                    }
+                }
+                false
+            } else {
+                false
+            }
+        }
+
         etNotes.doAfterTextChanged {
             viewModel.onEvent(
                 ExpenseFormUiEvent.OnNotesChanged(
                     it.toString()
                 )
             )
+        }
+
+        etNotes.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                viewModel.onEvent(ExpenseFormUiEvent.OnSaveClicked)
+                true
+            } else {
+                false
+            }
         }
 
         btnAddPersonal.setOnClickListener {
@@ -180,21 +241,60 @@ class ExpenseFormFragment :
         }
     }
 
-    private fun setupKeyboardInsets() {
-        val initialScrollPaddingBottom = binding.scrollView.paddingBottom
+    private fun handleBackNavigation() {
+        if (viewModel.currentState.hasUnsavedChanges && !viewModel.currentState.isSaving) {
+            showUnsavedChangesDialog {
+                findNavController().navigateUp()
+            }
+        } else {
+            findNavController().navigateUp()
+        }
+    }
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.scrollView) { view, insets ->
+    private fun setupBackNavigationGuard() {
+        // Handle device hardware/gesture back press
+        val backCallback = object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                handleBackNavigation()
+            }
+        }
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, backCallback)
+
+        // Handle Toolbar top-left navigation Up button (←)
+        val toolbar = requireActivity().findViewById<MaterialToolbar?>(R.id.toolbar)
+        toolbar?.setNavigationOnClickListener {
+            handleBackNavigation()
+        }
+    }
+
+    private fun showUnsavedChangesDialog(onDiscard: () -> Unit) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Unsaved Expenses")
+            .setMessage("You have unsaved expense entries. Do you want to save them before leaving?")
+            .setPositiveButton("Save") { _, _ ->
+                viewModel.onEvent(ExpenseFormUiEvent.OnSaveClicked)
+            }
+            .setNegativeButton("Discard") { _, _ ->
+                onDiscard()
+            }
+            .setNeutralButton("Keep Editing", null)
+            .show()
+    }
+
+    private fun setupKeyboardInsets() {
+        val initialPaddingBottom = binding.bottomBar.paddingBottom
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.bottomBar) { view, insets ->
 
             val imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
 
-
             view.setPadding(
                 view.paddingLeft,
                 view.paddingTop,
                 view.paddingRight,
-                initialScrollPaddingBottom +
+                initialPaddingBottom +
                         if (imeVisible) ime.bottom else systemBars.bottom
             )
 
