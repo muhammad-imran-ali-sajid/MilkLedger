@@ -155,6 +155,13 @@ class OwnerDashboardFragment : BaseFragment<FragmentOwnerDashboardBinding>(
 
         // A. Observe State
         collectFlow(viewModel.uiState) { state ->
+            if (binding.dateFilterView.selectedDate != state.selectedDate || binding.dateFilterView.currentMode != state.filterMode) {
+                binding.dateFilterView.restoreFilterState(
+                    mode = state.filterMode,
+                    date = state.selectedDate
+                )
+            }
+
             val data = state.dashboardData
 
             // 1. Summary Card Update

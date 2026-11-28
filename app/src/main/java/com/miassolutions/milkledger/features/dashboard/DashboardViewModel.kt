@@ -1,30 +1,54 @@
 package com.miassolutions.milkledger.features.dashboard
 
 import androidx.lifecycle.viewModelScope
+import com.miassolutions.milkledger.core.session.DateFilterSessionManager
 import com.miassolutions.milkledger.core.ui.BaseViewModel
 import com.miassolutions.milkledger.features.backup.data.BackupPrefs
 import com.miassolutions.milkledger.features.dashboard.DashboardUiEffect.NavigateToExpense
 import com.miassolutions.milkledger.features.dashboard.DashboardUiEffect.NavigateToPurchase
 import com.miassolutions.milkledger.features.dashboard.DashboardUiEffect.NavigateToSale
+import com.miassolutions.milkledger.features.dashboard.DashboardUiEffect.NavigateToWallet
 import com.miassolutions.milkledger.features.dashboard.data.DashboardRepository
 import com.miassolutions.milkledger.utils.customview.DateFilterView
 import com.miassolutions.milkledger.utils.extensions.toMillis
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
 
 @HiltViewModel
 class DashboardViewModel @Inject constructor(
-   private val backupPrefs: BackupPrefs,
+    private val backupPrefs: BackupPrefs,
     private val repository: DashboardRepository,
+    private val dateFilterSessionManager: DateFilterSessionManager
 ) : BaseViewModel<
         DashboardUiState,
         DashboardUiEvent,
         DashboardUiEffect
-        >(DashboardUiState()) {
+        >(
+    DashboardUiState(
+        selectedDate = dateFilterSessionManager.currentSelectedDate,
+        filterMode = dateFilterSessionManager.currentFilterMode
+    )
+) {
 
+    init {
+        viewModelScope.launch {
+            dateFilterSessionManager.sessionState.collect { session ->
+                val current = uiState.value
+                if (current.selectedDate != session.selectedDate || current.filterMode != session.filterMode) {
+                    updateState {
+                        it.copy(
+                            selectedDate = session.selectedDate,
+                            filterMode = session.filterMode
+                        )
+                    }
+                }
+            }
+        }
+    }
 
     override fun onEvent(event: DashboardUiEvent) {
         when (event) {
@@ -38,9 +62,13 @@ class DashboardViewModel @Inject constructor(
                         reportEndDate = event.endDate,
                         selectedDate = event.selectedSingleDate,
                         filterMode = event.mode
-
                     )
                 }
+
+                dateFilterSessionManager.updateDateFilter(
+                    event.selectedSingleDate,
+                    event.mode
+                )
 
                 loadDashboardData(
                     start = event.startDate,
@@ -61,6 +89,9 @@ class DashboardViewModel @Inject constructor(
                 emitEffect(NavigateToExpense(getDateForNavigation()))
             }
 
+            DashboardUiEvent.OnWalletClicked -> {
+                emitEffect(NavigateToWallet)
+            }
         }
     }
 

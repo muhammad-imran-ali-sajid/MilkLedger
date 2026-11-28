@@ -70,6 +70,7 @@ sealed interface DashboardUiEvent {
     object OnPurchaseClicked : DashboardUiEvent
     object OnSaleClicked : DashboardUiEvent
     object OnExpenseClicked : DashboardUiEvent
+    object OnWalletClicked : DashboardUiEvent
 }
 
 
@@ -88,4 +89,6 @@ sealed interface DashboardUiEffect {
     data class NavigateToExpense(
         val date: LocalDate
     ) : DashboardUiEffect
+
+    object NavigateToWallet : DashboardUiEffect
 }

@@ -106,7 +106,7 @@ class DashboardFragment :
         btnPurchase.setOnClickListener { viewModel.onEvent(DashboardUiEvent.OnPurchaseClicked) }
         btnSale.setOnClickListener { viewModel.onEvent(DashboardUiEvent.OnSaleClicked) }
         btnExpense.setOnClickListener { viewModel.onEvent(DashboardUiEvent.OnExpenseClicked) }
-
+        cardRemaining.setOnClickListener { viewModel.onEvent(DashboardUiEvent.OnWalletClicked) }
 
         setupToolbarMenu()
     }
@@ -194,6 +194,9 @@ class DashboardFragment :
                     )
                 }
 
+                DashboardUiEffect.NavigateToWallet -> {
+                    findNavController().navigate(R.id.ownerDashboardFragment)
+                }
             }
         }
     }

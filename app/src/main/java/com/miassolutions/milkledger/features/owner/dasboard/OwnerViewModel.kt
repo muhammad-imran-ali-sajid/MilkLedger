@@ -3,6 +3,7 @@ package com.miassolutions.milkledger.features.owner.dasboard
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.miassolutions.milkledger.core.session.DateFilterSessionManager
 import com.miassolutions.milkledger.core.ui.BaseViewModel
 import com.miassolutions.milkledger.features.owner.dasboard.OwnerUiEffect.*
 import com.miassolutions.milkledger.features.owner.data.OwnerRepository
@@ -19,23 +20,41 @@ import javax.inject.Inject
 @HiltViewModel
 class OwnerViewModel @Inject constructor(
     private val repository: OwnerRepository,
+    private val dateFilterSessionManager: DateFilterSessionManager,
     savedStateHandle: SavedStateHandle
-) : BaseViewModel<OwnerUiState, OwnerUiEvent, OwnerUiEffect>(OwnerUiState()) {
+) : BaseViewModel<OwnerUiState, OwnerUiEvent, OwnerUiEffect>(
+    OwnerUiState(
+        selectedDate = dateFilterSessionManager.currentSelectedDate,
+        filterMode = dateFilterSessionManager.currentFilterMode
+    )
+) {
 
     private var dashboardJob : Job? = null
 
     init {
-// 🟢 1. Handle Incoming Date Argument
+        // 🟢 1. Handle Incoming Date Argument
         val argDateMillis: Long = savedStateHandle["date"] ?: -1L
 
         if (argDateMillis != -1L) {
             val date = argDateMillis.toLocalDate()
-
-            // Initial State update karein
+            dateFilterSessionManager.setDate(date)
             updateState { it.copy(selectedDate = date) }
         }
 
-
+        // 🟢 2. Observe changes from DateFilterSessionManager
+        viewModelScope.launch {
+            dateFilterSessionManager.sessionState.collect { session ->
+                val current = uiState.value
+                if (current.selectedDate != session.selectedDate || current.filterMode != session.filterMode) {
+                    updateState {
+                        it.copy(
+                            selectedDate = session.selectedDate,
+                            filterMode = session.filterMode
+                        )
+                    }
+                }
+            }
+        }
     }
 
     private fun generatePdfData() {
@@ -90,6 +109,7 @@ class OwnerViewModel @Inject constructor(
                         filterMode = event.mode
                     )
                 }
+                dateFilterSessionManager.updateDateFilter(event.selectedDate, event.mode)
                 loadDashboardData()
             }
 
