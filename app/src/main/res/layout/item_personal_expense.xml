@@ -17,7 +17,7 @@
         android:layout_marginEnd="@dimen/space_8"
         android:layout_weight="1"
         android:minHeight="0dp"
-        android:hint="Expense title">
+        android:hint="Title">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etPersonalTitle"
@@ -28,7 +28,7 @@
             android:maxLines="1"
             android:minHeight="0dp"
             android:paddingStart="@dimen/space_12"
-            android:paddingTop="@dimen/space_8"
+            android:paddingTop="@dimen/space_16"
             android:paddingEnd="@dimen/space_12"
             android:paddingBottom="@dimen/space_8"
             android:textAppearance="@style/TextAppearance.MilkLedger.LabelMedium" />
@@ -42,6 +42,7 @@
         android:layout_width="120dp"
         android:layout_height="wrap_content"
         android:minHeight="0dp"
+        android:layout_marginTop="@dimen/space_4"
         app:hintEnabled="false">
 
         <com.google.android.material.textfield.TextInputEditText
@@ -50,12 +51,13 @@
             android:layout_height="wrap_content"
             android:gravity="end|center_vertical"
             android:hint="0"
-            android:imeOptions="actionDone"
+            android:imeOptions="actionNext"
             android:inputType="numberDecimal"
             android:maxLines="1"
+
             android:minHeight="0dp"
             android:paddingStart="@dimen/space_12"
-            android:paddingTop="@dimen/space_8"
+            android:paddingTop="@dimen/space_16"
             android:paddingEnd="@dimen/space_12"
             android:paddingBottom="@dimen/space_8"
             android:textAppearance="@style/TextAppearance.MilkLedger.LabelMedium" />
