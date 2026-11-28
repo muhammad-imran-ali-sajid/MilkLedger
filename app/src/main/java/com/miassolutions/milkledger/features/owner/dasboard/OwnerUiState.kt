@@ -66,6 +66,9 @@ sealed class OwnerUiEffect {
 
 
     // Sheet Control
-    data class OpenWithdrawSheet(val availableBalance: Long) : OwnerUiEffect()
+    data class OpenWithdrawSheet(
+        val availableBalance: Long,
+        val dateMillis: Long? = null
+    ) : OwnerUiEffect()
     object CloseWithdrawSheet : OwnerUiEffect()
 }

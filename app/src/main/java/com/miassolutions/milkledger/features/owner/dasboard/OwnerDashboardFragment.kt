@@ -184,8 +184,11 @@ class OwnerDashboardFragment : BaseFragment<FragmentOwnerDashboardBinding>(
                 is OwnerUiEffect.ShowSnackbar -> showSnackbar(effect.message)
 
                 is OwnerUiEffect.OpenWithdrawSheet -> {
-                    // Open Bottom Sheet with Available Balance
-                    val sheet = WithdrawCashBottomSheet.newInstance(effect.availableBalance)
+                    // Open Bottom Sheet with Available Balance and working date
+                    val sheet = WithdrawCashBottomSheet.newInstance(
+                        availableBalance = effect.availableBalance,
+                        initialDateMillis = effect.dateMillis
+                    )
                     // Note: Use childFragmentManager because sheet belongs to this fragment
                     sheet.show(childFragmentManager, "WithdrawSheet")
                 }

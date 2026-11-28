@@ -8,6 +8,7 @@ import com.miassolutions.milkledger.core.ui.BaseViewModel
 import com.miassolutions.milkledger.features.owner.dasboard.OwnerUiEffect.*
 import com.miassolutions.milkledger.features.owner.data.OwnerRepository
 import com.miassolutions.milkledger.utils.extensions.toLocalDate
+import com.miassolutions.milkledger.utils.extensions.toMillis
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.firstOrNull
@@ -115,8 +116,13 @@ class OwnerViewModel @Inject constructor(
 
             // --- Withdrawal Actions ---
             OwnerUiEvent.OnWithdrawClicked -> {
-                // Open Bottom Sheet
-                emitEffect(OpenWithdrawSheet(currentState.dashboardData.retainedEarnings))
+                // Open Bottom Sheet with current working date
+                emitEffect(
+                    OpenWithdrawSheet(
+                        availableBalance = currentState.dashboardData.retainedEarnings,
+                        dateMillis = currentState.selectedDate.toMillis()
+                    )
+                )
             }
 
             is OwnerUiEvent.OnConfirmWithdrawal -> {

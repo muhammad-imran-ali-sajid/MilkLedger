@@ -13,6 +13,8 @@ import com.miassolutions.milkledger.utils.extensions.setBalanceWithColor
 import com.miassolutions.milkledger.utils.extensions.showDeleteActionDialog
 import com.miassolutions.milkledger.utils.extensions.toCompleteDateFormat
 import com.miassolutions.milkledger.utils.extensions.toDisplayDate
+import com.miassolutions.milkledger.utils.extensions.toLocalDate
+import com.miassolutions.milkledger.utils.extensions.toMillis
 import dagger.hilt.android.AndroidEntryPoint
 import java.time.Instant
 import java.time.LocalDate
@@ -77,13 +79,17 @@ class WithdrawCashBottomSheet : BottomSheetDialogFragment() {
             binding.tvTitle.text = "Update Withdrawal"
             binding.etAmount.setText((editAmount / 100.0).toString()) // Paisa to Rupee
             binding.etNote.setText(editNote)
-            selectedDate =
-                Instant.ofEpochMilli(editDateMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+            selectedDate = editDateMillis.toLocalDate()
             binding.btnSave.text = "Update"
         } else {
             // New Mode Setup
             binding.tvTitle.text = "Withdraw Cash"
-            selectedDate = LocalDate.now()
+            val initialDateMillis = arguments?.getLong("initialDate", -1L) ?: -1L
+            selectedDate = if (initialDateMillis != -1L) {
+                initialDateMillis.toLocalDate()
+            } else {
+                viewModel.uiState.value.selectedDate
+            }
         }
 
 
@@ -92,15 +98,15 @@ class WithdrawCashBottomSheet : BottomSheetDialogFragment() {
         // 2. Date Picker
         binding.btnDate.setOnClickListener {
             val picker = MaterialDatePicker.Builder.datePicker()
-                .setSelection(System.currentTimeMillis())
+                .setSelection(selectedDate.toMillis())
                 .setTitleText("Select Withdrawal Date")
                 .build()
 
             picker.addOnPositiveButtonClickListener { selection ->
                 selectedDate = Instant.ofEpochMilli(selection)
-                    .atZone(ZoneId.systemDefault())
+                    .atZone(ZoneId.of("UTC"))
                     .toLocalDate()
-                binding.btnDate.text = selectedDate.toDisplayDate()
+                binding.btnDate.text = selectedDate.toCompleteDateFormat()
             }
             picker.show(childFragmentManager, "WithdrawDate")
         }
@@ -146,7 +152,8 @@ class WithdrawCashBottomSheet : BottomSheetDialogFragment() {
             id: String? = null,      // Optional
             amount: Long? = null,    // Optional
             dateMillis: Long? = null,// Optional
-            note: String? = null     // Optional
+            note: String? = null,    // Optional
+            initialDateMillis: Long? = null // Optional
         ): WithdrawCashBottomSheet {
             val fragment = WithdrawCashBottomSheet()
             val args = Bundle()
@@ -158,6 +165,8 @@ class WithdrawCashBottomSheet : BottomSheetDialogFragment() {
                 args.putLong("editAmount", amount ?: 0L)
                 args.putLong("editDate", dateMillis ?: 0L)
                 args.putString("editNote", note)
+            } else if (initialDateMillis != null) {
+                args.putLong("initialDate", initialDateMillis)
             }
             fragment.arguments = args
             return fragment
