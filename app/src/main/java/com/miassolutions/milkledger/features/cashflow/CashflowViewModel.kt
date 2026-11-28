@@ -9,6 +9,7 @@ import com.miassolutions.milkledger.core.ui.BaseViewModel
 import com.miassolutions.milkledger.utils.customview.DateFilterView
 import com.miassolutions.milkledger.utils.extensions.toLocalDate
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -65,27 +66,30 @@ class CashflowViewModel @Inject constructor(
         }
     }
 
+    private var dataJob: Job? = null
+
     private fun loadData(start: Long, end: Long) {
+        dataJob?.cancel()
         updateState { it.copy(isLoading = true) }
 
         // Combine Summary & List Flows
-        combine(
+        dataJob = combine(
             repository.getCashflowSummary(start, end),
             repository.getTransactions(start, end)
         ) { summary, list ->
-
-            // 🔥 Transformation Here: Raw List -> Grouped List with Headers
+            // Transformation: Raw List -> Grouped List with Headers
             val groupedTransactions = transformToGroupedList(list)
-
-            CashflowUiState(
-                isLoading = false,
-                totalIn = summary.totalIn,
-                totalOut = summary.totalOut,
-                netCash = summary.totalIn - summary.totalOut,
-                transactions = groupedTransactions // ✅ Pass Grouped List
-            )
-        }.onEach { newState ->
-            updateState { newState }
+            Pair(summary, groupedTransactions)
+        }.onEach { (summary, groupedTransactions) ->
+            updateState { currentState ->
+                currentState.copy(
+                    isLoading = false,
+                    totalIn = summary.totalIn,
+                    totalOut = summary.totalOut,
+                    netCash = summary.totalIn - summary.totalOut,
+                    transactions = groupedTransactions
+                )
+            }
         }.launchIn(viewModelScope)
     }
 
