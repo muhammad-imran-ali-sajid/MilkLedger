@@ -6,66 +6,75 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <!-- Invisible views retained for 100% ViewBinding binary compatibility -->
-    <TextView
-        android:id="@+id/tvDate"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:visibility="gone"
-        tools:text="Dated: 27/10/26" />
-
-    <TextView
-        android:id="@+id/tvTotalExpense"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:visibility="gone"
-        tools:text="Rs. 4,250" />
-
     <!-- ===================================================== -->
-    <!-- PINNED TOP DATE (COMPACT, DOES NOT SCROLL)            -->
+    <!-- ULTRA-COMPACT HEADER BAR (48DP)                       -->
+    <!-- Up button (←) + Clickable Date + Total (No "Total")  -->
     <!-- ===================================================== -->
 
     <LinearLayout
-        android:id="@+id/pinnedDateContainer"
+        android:id="@+id/customHeaderBar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="?attr/colorSurface"
-        android:orientation="vertical"
-        android:paddingStart="@dimen/space_16"
-        android:paddingTop="@dimen/space_4"
-        android:paddingEnd="@dimen/space_16"
-        android:paddingBottom="@dimen/space_4">
+        android:layout_height="48dp"
+        android:layout_marginTop="36dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/space_8"
+        android:paddingEnd="@dimen/space_16">
 
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/tilDate"
-            style="@style/Widget.MilkLedger.TextInputLayout.Outlined"
-            android:layout_width="match_parent"
+        <!-- Manual Up Button -->
+        <ImageButton
+            android:id="@+id/btnBack"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Navigate back"
+            android:padding="@dimen/space_8"
+            android:src="@drawable/ic_arrow_back"
+            app:tint="?attr/colorOnSurface" />
+
+        <!-- Clickable Date TextView with Calendar Icon -->
+        <TextView
+            android:id="@+id/tvDate"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:minHeight="0dp"
-            android:hint="Date"
-            app:endIconDrawable="@drawable/ic_calendar"
-            app:endIconMode="custom"
-            app:endIconTint="?attr/colorPrimary">
+            android:layout_marginStart="@dimen/space_4"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:drawableEnd="@drawable/ic_calendar"
+            android:drawablePadding="@dimen/space_8"
+            android:drawableTint="?attr/colorPrimary"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:paddingStart="@dimen/space_8"
+            android:paddingTop="@dimen/space_4"
+            android:paddingEnd="@dimen/space_8"
+            android:paddingBottom="@dimen/space_4"
+            android:textAppearance="@style/TextAppearance.MilkLedger.LabelLarge"
+            android:textColor="?attr/colorOnSurface"
+            tools:text="29 Nov 2026" />
 
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/etDate"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:clickable="true"
-                android:cursorVisible="false"
-                android:focusable="false"
-                android:inputType="none"
-                android:minHeight="0dp"
-                android:paddingStart="@dimen/space_12"
-                android:paddingTop="@dimen/space_12"
-                android:paddingEnd="@dimen/space_12"
-                android:paddingBottom="@dimen/space_8"
-                android:textAppearance="@style/TextAppearance.MilkLedger.LabelMedium"
-                tools:text="27 Oct 2026" />
+        <!-- Flexible Spacer -->
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
 
-        </com.google.android.material.textfield.TextInputLayout>
+        <!-- Total Expense (No "Total" word) -->
+        <TextView
+            android:id="@+id/tvTotalExpense"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="end|center_vertical"
+            android:textAppearance="@style/TextAppearance.MilkLedger.AmountLarge"
+            android:textColor="?attr/colorLedgerExpense"
+            tools:text="Rs. 4,250" />
 
     </LinearLayout>
+
+    <com.google.android.material.divider.MaterialDivider
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        app:dividerColor="?attr/colorOutlineVariant" />
 
     <!-- ===================================================== -->
     <!-- SCROLLABLE FORM (MAXIMIZED VERTICAL SPACE)            -->
@@ -84,7 +93,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingStart="@dimen/space_16"
-            android:paddingTop="@dimen/space_4"
+            android:paddingTop="@dimen/space_8"
             android:paddingEnd="@dimen/space_16"
             android:paddingBottom="@dimen/space_8">
 
@@ -95,7 +104,6 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_4"
                 android:layout_marginBottom="@dimen/space_4"
                 android:text="Business Expenses"
                 android:textAppearance="@style/TextAppearance.MilkLedger.SectionTitle"
@@ -377,11 +385,11 @@
                     android:gravity="top|start"
                     android:imeOptions="actionDone"
                     android:inputType="textCapSentences|textMultiLine"
-                    android:maxLines="2"
+                    android:maxLines="4"
                     android:minHeight="0dp"
                     android:minLines="1"
                     android:paddingStart="@dimen/space_12"
-                    android:paddingTop="@dimen/space_16"
+                    android:paddingTop="@dimen/space_12"
                     android:paddingEnd="@dimen/space_12"
                     android:paddingBottom="@dimen/space_8" />
 
@@ -405,7 +413,7 @@
         android:paddingStart="@dimen/space_16"
         android:paddingTop="@dimen/space_4"
         android:paddingEnd="@dimen/space_16"
-        android:paddingBottom="@dimen/space_8">
+        android:paddingBottom="@dimen/space_4">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSave"
@@ -414,7 +422,7 @@
             android:layout_height="wrap_content"
             android:insetTop="0dp"
             android:insetBottom="0dp"
-            android:minHeight="48dp"
+            android:minHeight="36dp"
             android:text="Save Expenses"
             app:icon="@drawable/ic_check_circle"
             app:iconGravity="textStart" />

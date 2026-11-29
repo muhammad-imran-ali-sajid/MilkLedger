@@ -70,10 +70,10 @@ class ExpenseFormFragment :
 
         collectFlow(viewModel.uiState) { state ->
 
-            etDate.setTextIfChanged(
-                state.date.toCompleteDateFormat()
-            )
-            tilDate.error = state.dateError
+            tvDate.text = state.date.toCompleteDateFormat()
+            if (state.dateError != null) {
+                tvDate.error = state.dateError
+            }
 
             etFuelAmount.setTextIfChanged(state.fuelAmount)
             tilFuelAmount.error = state.fuelError
@@ -89,13 +89,12 @@ class ExpenseFormFragment :
 
             etNotes.setTextIfChanged(state.notes)
 
-            // Update toolbar subtitle with live running total
-            val subtitleText = if (state.totalExpense > 0) {
-                "Total: Rs. ${state.totalExpense}"
+            // Direct amount display without "Total" word
+            tvTotalExpense.text = if (state.totalExpense > 0) {
+                "Rs. ${state.totalExpense}"
             } else {
-                null
+                "Rs. 0"
             }
-            (requireActivity() as? AppCompatActivity)?.supportActionBar?.subtitle = subtitleText
 
             btnSave.isEnabled = !state.isSaving
 
@@ -132,20 +131,19 @@ class ExpenseFormFragment :
     ) {
         super.onViewCreated(view, savedInstanceState)
 
+        // Hide activity toolbar to maximize vertical space and eliminate fragment title
+        requireActivity().findViewById<MaterialToolbar?>(R.id.toolbar)?.isVisible = false
+        (requireActivity() as? AppCompatActivity)?.supportActionBar?.hide()
+
         setupPersonalExpenseRecycler()
         setupKeyboardInsets()
         setupBackNavigationGuard()
     }
 
     override fun onDestroyView() {
-        // Clear toolbar subtitle when leaving this screen
-        (requireActivity() as? AppCompatActivity)?.supportActionBar?.subtitle = null
-
-        // Restore default toolbar navigation
-        val toolbar = requireActivity().findViewById<MaterialToolbar?>(R.id.toolbar)
-        toolbar?.setNavigationOnClickListener {
-            findNavController().navigateUp()
-        }
+        // Restore activity toolbar when navigating away from this screen
+        requireActivity().findViewById<MaterialToolbar?>(R.id.toolbar)?.isVisible = true
+        (requireActivity() as? AppCompatActivity)?.supportActionBar?.show()
 
         super.onDestroyView()
     }
@@ -153,14 +151,12 @@ class ExpenseFormFragment :
     override fun setupListeners() = with(binding) {
         super.setupListeners()
 
-        tilDate.setEndIconOnClickListener {
-            viewModel.onEvent(ExpenseFormUiEvent.OnDateClick)
+        btnBack.setOnClickListener {
+            handleBackNavigation()
         }
 
-        etDate.setOnClickListener {
-            viewModel.onEvent(
-                ExpenseFormUiEvent.OnDateClick
-            )
+        tvDate.setOnClickListener {
+            viewModel.onEvent(ExpenseFormUiEvent.OnDateClick)
         }
 
         etFuelAmount.doAfterTextChanged {
@@ -198,7 +194,7 @@ class ExpenseFormFragment :
         // Action Next on Other: navigate to first personal item if present, no premature save
         etOtherBusinessExpense.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_NEXT) {
-                if (rvPersonalExpense.adapter?.itemCount ?: 0 > 0) {
+                if ((rvPersonalExpense.adapter?.itemCount ?: 0) > 0) {
                     rvPersonalExpense.post {
                         rvPersonalExpense.getChildAt(0)
                             ?.findViewById<EditText>(R.id.etPersonalTitle)
@@ -259,12 +255,6 @@ class ExpenseFormFragment :
             }
         }
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, backCallback)
-
-        // Handle Toolbar top-left navigation Up button (←)
-        val toolbar = requireActivity().findViewById<MaterialToolbar?>(R.id.toolbar)
-        toolbar?.setNavigationOnClickListener {
-            handleBackNavigation()
-        }
     }
 
     private fun showUnsavedChangesDialog(onDiscard: () -> Unit) {
