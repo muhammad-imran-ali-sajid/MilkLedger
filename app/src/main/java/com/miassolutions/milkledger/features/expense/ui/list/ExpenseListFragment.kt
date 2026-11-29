@@ -51,17 +51,6 @@ class ExpenseListFragment :
                 viewModel.onEvent(ExpenseListUiEvent.OnAddExpenseClicked)
             }
 
-            val summaryItem =
-                menu.findItem(R.id.actionShowSummary) ?: return@setupMenuWithCustomView
-            summaryItem.setOnMenuItemClickListener {
-                val isVisible = binding.expensesSummary.isShown
-                if (isVisible) {
-                    binding.expensesSummary.hide()
-                } else {
-                    binding.expensesSummary.show()
-                }
-                true
-            }
 
         }
     }
